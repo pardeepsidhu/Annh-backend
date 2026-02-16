@@ -16,7 +16,7 @@ export  async function signup(req, res)  {
   try {
     const { name, email, password } = req.body;
 
-    // ✅ Check if user exists
+   
     console.log("file",req.file)
     let profileUrl = null;
 
@@ -28,7 +28,6 @@ export  async function signup(req, res)  {
 
     
 
-    // ✅ Upload to Cloudinary if image is provided
     if (req.file) {
       const formData = new FormData();
       formData.append(
@@ -38,7 +37,7 @@ export  async function signup(req, res)  {
       formData.append("upload_preset", "ml_default");
 
       const uploadResponse = await fetch(
-        "https://api.cloudinary.com/v1_1/testUserPardeep/image/upload",
+        `https://api.cloudinary.com/v1_1/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload`,
         {
           method: "POST",
           body: formData,
@@ -53,7 +52,6 @@ export  async function signup(req, res)  {
       }
     }
 
-    // ✅ Create new user document
     const user = new UserSchema({
       name,
       email,

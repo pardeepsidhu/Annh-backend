@@ -10,11 +10,12 @@ import streamifier from "streamifier";
 config();
 const videosRef = db.collection("videos");
 
-cloudinary.v2.config({
-  cloud_name: "testuserpardeep",
-  api_key: '157482144426131',
-  api_secret: 'jufQCP-rL4cNPUvlaSd4DcYy9x0',
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
 });
+
 
 
 
@@ -33,13 +34,13 @@ export async function uploadVideo(req, res) {
       size: req.file.size,
     });
 
-    // ✅ Upload video using Cloudinary signed upload
+
     const uploadResult = await new Promise((resolve, reject) => {
       const uploadStream = cloudinary.v2.uploader.upload_stream(
         {
-          resource_type: "video",             // important
-          folder: "samples/videos",           // optional folder
-          public_id: req.file.originalname.split(".")[0], // optional
+          resource_type: "video",            
+          folder: "samples/videos",           
+          public_id: req.file.originalname.split(".")[0], 
         },
         (error, result) => {
           if (error) return reject(error);
@@ -47,13 +48,13 @@ export async function uploadVideo(req, res) {
         }
       );
 
-      // Pipe the buffer to Cloudinary
+    
       streamifier.createReadStream(req.file.buffer).pipe(uploadStream);
     });
 
     const videoUrl = uploadResult.secure_url;
 
-    // ✅ Create Firestore document
+  
     const video = new VideoSchema({
       video_title,
       tags: tags ? tags.split(",").map((t) => t.trim()) : [],
@@ -92,12 +93,11 @@ export async function getVideos(req, res) {
 
     console.log(req.query);
 
-    // ✅ Only filter by user in Firestore (simple equality)
+ 
     if (req.user?.id) {
       query = query.where("user", "==", req.user.id);
     }
 
-    // ✅ Fetch documents (broad query)
     const snapshot = await query.get();
 
     let videos = [];
@@ -106,7 +106,7 @@ export async function getVideos(req, res) {
       videos.push({ id: doc.id, ...data });
     });
 
-    // ✅ Apply manual filters in JS
+
     if (visible !== undefined) {
       const isVisible = visible === "true";
       videos = videos.filter(v => v.visible === isVisible);
@@ -133,14 +133,14 @@ export async function getVideos(req, res) {
       );
     }
 
-    // ✅ Sort by uploaded_date descending
+ 
     videos.sort((a, b) => {
       const aDate = a.uploaded_date?.toDate ? a.uploaded_date.toDate() : a.uploaded_date;
       const bDate = b.uploaded_date?.toDate ? b.uploaded_date.toDate() : b.uploaded_date;
       return bDate - aDate;
     });
 
-    // ✅ Pagination
+
     const total = videos.length;
     const totalPages = Math.ceil(total / limit);
     const startIndex = (page - 1) * limit;
@@ -191,7 +191,7 @@ export async function deleteVideos(req, res) {
 
    
 
-    // Optional: delete from Cloudinary
+ 
     for (const id of deletedVideos) {
       const doc = snapshot.docs.find((d) => d.id === id);
       const videoUrl = doc.data().videoUrl;
